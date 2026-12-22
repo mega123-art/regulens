@@ -4,3 +4,5 @@
 2026-12-22 19:30  search 15/17, answers 18/20  (titles in chunks + meaning only, top 5)
 2026-12-22 19:32  search 16/18, answers 19/21, leaked chunks 0  (role filter added, plus 1 executive question)
 2026-12-22 19:47  search 12/13, answers 17/18, leaked chunks 0  (hard_questions.json: first run, nothing tuned)
+2026-12-22 19:51  search 16/18, answers 19/21, leaked chunks 0  (questions.json: status and effective date sent to model)
+2026-12-22 19:52  search 12/13, answers 17/18, leaked chunks 0  (hard_questions.json: status and effective date sent to model)
