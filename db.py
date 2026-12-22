@@ -69,3 +69,12 @@ def sections(ids):
         found = dict(connection.execute("SELECT id, data FROM parents WHERE id = ANY(%s)", (ids,)).fetchall())
     # A missing id means Qdrant and PostgreSQL disagree; failing loudly is right.
     return [found[i] for i in ids]
+
+
+def documents(role):
+    """The documents this role may read. Others are left out, so their names never leave here."""
+    with psycopg.connect(URL) as connection:
+        rows = connection.execute(
+            """SELECT DISTINCT ON (source) source, data->>'title', data->>'status', data->>'classification'
+               FROM parents WHERE data->'allowed_roles' ? %s ORDER BY source""", (role,)).fetchall()
+    return [dict(zip(("source", "title", "status", "classification"), row)) for row in rows]

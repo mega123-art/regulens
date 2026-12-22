@@ -7,6 +7,7 @@ import re
 import sys
 
 import voyageai
+from langfuse import get_client, observe
 from qdrant_client import QdrantClient, models
 
 from index import BM25, COLLECTION, MODEL, embedding_text
@@ -26,6 +27,13 @@ def use_keywords(question):
     return KEYWORDS == "on"
 
 
+def listing(hits):
+    """Short lines for a trace record: which chunks, in what order, with what score."""
+    return [f"{h.score:.3f} {h.payload['id']} [{h.payload['section']}]" for h in hits]
+
+
+# Langfuse records each call: what went in, how long it took, and what we add below.
+@observe(name="search", as_type="retriever", capture_output=False)
 def search(question, role, limit=5):
     """Only chunks that `role` may read are searched, so others can never be returned."""
     allowed = models.Filter(must=[
@@ -53,13 +61,18 @@ def search(question, role, limit=5):
             query=models.FusionQuery(fusion=models.Fusion.RRF),
             limit=wanted,
         ).points
-    if RERANK != "on" or not hits:
-        return hits
-    # The reranker reads the question and each chunk together, and puts the best first.
-    ranked = voyage.rerank(question, [embedding_text(h.payload) for h in hits], model=RERANKER, top_k=limit)
-    for r in ranked.results:
-        hits[r.index].score = r.relevance_score
-    return [hits[r.index] for r in ranked.results]
+    before = listing(hits)  # scores change below, so write them down first
+    if RERANK == "on" and hits:
+        # The reranker reads the question and each chunk together, and puts the best first.
+        ranked = voyage.rerank(question, [embedding_text(h.payload) for h in hits], model=RERANKER, top_k=limit)
+        for r in ranked.results:
+            hits[r.index].score = r.relevance_score
+        hits = [hits[r.index] for r in ranked.results]
+    get_client().update_current_span(
+        output=listing(hits[:limit]),
+        metadata={"before_rerank": before, "keywords": use_keywords(question), "reranked": RERANK == "on"},
+    )
+    return hits
 
 
 if __name__ == "__main__":

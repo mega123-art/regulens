@@ -1,13 +1,16 @@
 """Step 5: answer a question using only the chunks that search returns.
 
 Run:   uv run --env-file .env uvicorn api:app
-Then:  open http://localhost:8000/docs
+Then:  open http://localhost:8000 (the page, after `npm run build` in web/) or /docs
 """
 import os
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
+from langfuse import get_client, observe, propagate_attributes
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
 
@@ -39,10 +42,13 @@ NUMBERS = {
 }
 
 
+Role = Literal["employee", "compliance", "executive"]
+
+
 class Question(BaseModel):
     question: str = Field(min_length=3, max_length=500)
     # Who is asking. A real login would supply this; here the request states it.
-    role: Literal["employee", "compliance", "executive"] = "employee"
+    role: Role = "employee"
 
 
 class Searches(BaseModel):
@@ -86,11 +92,25 @@ def model(reply_format=Answer):
     ).with_structured_output(reply_format, method="function_calling", include_raw=True)
 
 
+def ask(step, reply_format, messages):
+    """Call the model and record the call: what it was sent, its reply and the tokens used."""
+    with get_client().start_as_current_observation(
+        name=step, as_type="generation", model=MODEL, input=messages
+    ) as record:
+        result = model(reply_format).invoke(messages)
+        usage = result["raw"].usage_metadata or {}
+        record.update(
+            output=result["parsed"].model_dump() if result["parsed"] else None,
+            usage_details={"input": usage.get("input_tokens", 0), "output": usage.get("output_tokens", 0)},
+        )
+    return result
+
+
 def split_question(question):
     """Return the searches to run: the question itself, unless it has several parts."""
     if SPLIT != "on":
         return [question]
-    reply = model(Searches).invoke([("system", SPLIT_RULES), ("human", question)])["parsed"]
+    reply = ask("split question", Searches, [("system", SPLIT_RULES), ("human", question)])["parsed"]
     # A simple question is searched as asked, never reworded. Same if the reply is malformed.
     if reply is None or len(reply.searches) < 2:
         return [question]
@@ -110,7 +130,13 @@ app = FastAPI(title="ReguLens")
 
 
 @app.post("/query")
+@observe(name="query")  # one trace per question; everything below is recorded inside it
 def query(body: Question):
+    with propagate_attributes(tags=[f"role:{body.role}"]):
+        return answer(body)
+
+
+def answer(body):
     searches = split_question(body.question)
     chunks = retrieve(searches, body.role)
     # Search matched small chunks. The model reads the whole section around each one.
@@ -118,13 +144,31 @@ def query(body: Question):
     passages = "\n\n".join(as_passage(p) for p in sections)
     messages = [("system", RULES), ("human", f"{passages}\n\nQuestion: {body.question}")]
     for _ in range(2):  # now and then a reply comes back malformed, so try once more
-        result = model().invoke(messages)
+        result = ask("write answer", Answer, messages)
         if result["parsed"] is not None:
             break
     else:
         raise HTTPException(502, "The model's reply was not in the expected format.")
     retrieved = [c["id"] for c in chunks]
-    reply = check(result["parsed"], {p["id"] for p in sections})
-    sources = [{"id": p["id"], "document": p["title"], "section": p["section"], "pages": p["pages"]}
+    sent = {p["id"] for p in sections}
+    reply = check(result["parsed"], sent)
+    get_client().start_observation(
+        name="citation check", as_type="guardrail",
+        input={"cited": result["parsed"].cited_ids, "sent": sorted(sent)},
+        output={"passed": reply is result["parsed"]},
+    ).end()
+    sources = [{"id": p["id"], "source": p["source"], "document": p["title"], "section": p["section"],
+                "pages": p["pages"], "text": p["text"]}
                for p in sections if p["id"] in reply.cited_ids]
-    return {**reply.model_dump(), "sources": sources, "retrieved_ids": retrieved, "searches": searches, "tokens": result["raw"].usage_metadata}
+    return {**reply.model_dump(), "sources": sources, "retrieved_ids": retrieved, "sections_read": len(sections), "searches": searches, "tokens": result["raw"].usage_metadata}
+
+
+@app.get("/documents")
+def documents(role: Role = "employee"):
+    return db.documents(role)
+
+
+# The built page. Mounted last, so it never hides the routes above.
+PAGE = Path(__file__).parent / "web" / "dist"
+if PAGE.exists():
+    app.mount("/", StaticFiles(directory=PAGE, html=True))
