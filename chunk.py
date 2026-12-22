@@ -112,6 +112,19 @@ def suspicious_cells(text):
     return [c for c in cells if re.fullmatch(r"\d[\d,.]*%? \d{1,3}", c)]
 
 
+def chart_sections(name):
+    """Chart descriptions written by caption.py, one section per page."""
+    path = Path("captions") / f"{name}.json"
+    if not path.exists():
+        return []
+    return [
+        # The title warns both the model and the reader that a machine read these values.
+        (f"Charts on page {page}, read from the image by AI", f"<!-- page {page} -->\n{text}", True)
+        for page, text in json.loads(path.read_text()).items()
+        if text != "NONE"
+    ]
+
+
 def main():
     files = sorted(Path("parsed").glob("*.md")) + sorted(Path("data/demopay").glob("*.md"))
     chunks, parents, warnings = [], {}, []
@@ -125,7 +138,7 @@ def main():
         shared = {"source": path.stem, "decimal_mark": DECIMAL_MARK.get(path.stem),
                   **facts, "title": name}
         page, parent, new_parent, number, groups = None, None, True, 0, 0
-        for section, body, starts in sections(text):
+        for section, body, starts in [*sections(text), *chart_sections(path.stem)]:
             new_parent = new_parent or starts
             for piece in pieces(body):
                 piece, first, last, page = without_markers(piece, page)

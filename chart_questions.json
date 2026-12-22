@@ -1,0 +1,122 @@
+[
+ {
+  "type": "chart",
+  "role": "employee",
+  "question": "What was the average value per fraudulent SCT Inst transaction in H2 2022?",
+  "find": [
+   [
+    "fraud_report_2025",
+    "Charts on page 14\\b"
+   ]
+  ],
+  "answer": [
+   "1,642\\.98"
+  ],
+  "refuse": false
+ },
+ {
+  "type": "chart",
+  "role": "employee",
+  "question": "What was the average value per fraudulent SCT transaction in H2 2023?",
+  "find": [
+   [
+    "fraud_report_2025",
+    "Charts on page 14\\b"
+   ]
+  ],
+  "answer": [
+   "3,149\\.09"
+  ],
+  "refuse": false
+ },
+ {
+  "type": "chart",
+  "role": "employee",
+  "question": "What share of e-money transaction value was authenticated with SCA in the first half of 2022?",
+  "find": [
+   [
+    "fraud_report_2025",
+    "Charts on page 24\\b"
+   ]
+  ],
+  "answer": [
+   "(?<!\\d)60\\s?%"
+  ],
+  "refuse": false
+ },
+ {
+  "type": "chart",
+  "role": "employee",
+  "question": "What share of card payment value had no SCA applied in the second half of 2024?",
+  "find": [
+   [
+    "fraud_report_2025",
+    "Charts on page 24\\b"
+   ]
+  ],
+  "answer": [
+   "(?<!\\d)36\\s?%"
+  ],
+  "refuse": false
+ },
+ {
+  "type": "chart",
+  "role": "employee",
+  "question": "Of remote card payments without SCA in the first half of 2022, what share was due to the recurring transaction exemption?",
+  "find": [
+   [
+    "fraud_report_2025",
+    "Charts on page 30\\b"
+   ]
+  ],
+  "answer": [
+   "(?<!\\d)8\\s?%"
+  ],
+  "refuse": false
+ },
+ {
+  "type": "chart",
+  "role": "employee",
+  "question": "Of remote card payments without SCA in the first half of 2022, what share was exempted under transaction risk analysis?",
+  "find": [
+   [
+    "fraud_report_2025",
+    "Charts on page 30\\b"
+   ]
+  ],
+  "answer": [
+   "(?<!\\d)26\\s?%"
+  ],
+  "refuse": false
+ },
+ {
+  "type": "chart",
+  "role": "employee",
+  "question": "What was the fraud rate by value for e-money in the second half of 2023?",
+  "find": [
+   [
+    "fraud_report_2025",
+    "Charts on page 11\\b"
+   ]
+  ],
+  "answer": [
+   "0\\.024\\s?%"
+  ],
+  "refuse": false
+ },
+ {
+  "type": "chart",
+  "role": "employee",
+  "question": "What was the fraud rate by volume for card payments in the second half of 2024?",
+  "find": [
+   [
+    "fraud_report_2025",
+    "Charts on page 11\\b"
+   ]
+  ],
+  "answer": [
+   "0\\.014\\s?%"
+  ],
+  "refuse": false
+ }
+]
