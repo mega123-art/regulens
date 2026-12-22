@@ -1,0 +1,100 @@
+"""Step 3: cut every document into small searchable pieces, saved in chunks.jsonl."""
+import json
+import re
+from pathlib import Path
+
+import yaml
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+SIZE = 1500  # characters, roughly 350 tokens
+
+# How each source writes decimals. Files not listed here have not been checked.
+DECIMAL_MARK = {"rts_sca_2018": ",", "fraud_report_2025": "."}
+
+# No overlap: Voyage's contextual model already reads neighbouring chunks together.
+splitter = RecursiveCharacterTextSplitter(chunk_size=SIZE, chunk_overlap=0)
+
+
+def read(path):
+    """Return (text, facts). DemoPay files carry their facts in a block at the top."""
+    text = path.read_text()
+    if text.startswith("---"):
+        _, header, body = text.split("---", 2)
+        return body, yaml.safe_load(header)
+    return text, {}
+
+
+def sections(text):
+    """Yield (title, body). Headings that follow each other are joined into one title."""
+    titles, body = [], []
+    for line in text.splitlines():
+        if re.match(r"#{1,6} ", line):
+            if "".join(body).strip():
+                yield " > ".join(titles), "\n".join(body).strip()
+                titles, body = [], []
+            titles.append(line.lstrip("# ").strip())
+        else:
+            body.append(line)
+    if "".join(body).strip():
+        yield " > ".join(titles), "\n".join(body).strip()
+
+
+def split_table(table):
+    """Cut a long table between rows, repeating the column titles in every piece."""
+    head, rows = table[:2], table[2:]
+    piece = []
+    for row in rows:
+        if piece and len("\n".join(head + piece + [row])) > SIZE:
+            yield "\n".join(head + piece)
+            piece = []
+        piece.append(row)
+    yield "\n".join(head + piece)
+
+
+def pieces(body):
+    """Split a section, treating tables and ordinary text differently."""
+    # Put squashed list points "(a)", "(b)" on their own lines.
+    body = re.sub(r"(?<=[:;]) (?=\([a-z]\) )", "\n", body)
+    for part in re.split(r"((?:^\|.*\n?)+)", body, flags=re.M):
+        if part.startswith("|"):
+            yield from split_table(part.strip().splitlines())
+        elif part.strip():
+            yield from splitter.split_text(part.strip())
+
+
+def suspicious_cells(text):
+    """Table cells like '5,559,385 19': probably a footnote number stuck to a value."""
+    cells = [c.strip() for line in text.splitlines() if line.startswith("|") for c in line.split("|")]
+    return [c for c in cells if re.fullmatch(r"\d[\d,.]*%? \d{1,3}", c)]
+
+
+def main():
+    files = sorted(Path("parsed").glob("*.md")) + sorted(Path("data/demopay").glob("*.md"))
+    chunks, warnings = [], []
+    for path in files:
+        text, facts = read(path)
+        found = [
+            (title, piece) for title, body in sections(text) for piece in pieces(body)
+        ]
+        for number, (title, piece) in enumerate(found, 1):
+            chunks.append({
+                "id": f"{path.stem}-{number:04d}",
+                "source": path.stem,
+                "section": title,
+                "text": piece,
+                "decimal_mark": DECIMAL_MARK.get(path.stem),
+                **facts,
+            })
+        warnings += [f"{path.stem}: '{cell}'" for cell in suspicious_cells(text)]
+        print(f"{path.stem}: {len(found)} chunks")
+
+    Path("chunks.jsonl").write_text(
+        "".join(json.dumps(c, ensure_ascii=False, default=str) + "\n" for c in chunks)
+    )
+    print(f"\ntotal: {len(chunks)} chunks -> chunks.jsonl")
+    print(f"\n{len(warnings)} suspicious table cells (compare these with the PDF):")
+    print("\n".join(warnings))
+
+
+if __name__ == "__main__":
+    main()

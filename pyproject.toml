@@ -3,5 +3,8 @@ name = "regulens"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "docling>=2.159.1",
+    "langchain-text-splitters",
+    "pyyaml",
     "qdrant-client>=1.21.0",
 ]

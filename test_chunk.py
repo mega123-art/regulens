@@ -1,0 +1,13 @@
+"""Quick checks for chunk.py. Run: uv run python test_chunk.py"""
+from chunk import SIZE, sections, split_table, suspicious_cells
+
+table = ["| Country | Value |", "|---|---|"] + [f"| C{i} | {'9' * 100} |" for i in range(40)]
+parts = list(split_table(table))
+assert len(parts) > 1
+assert all(p.startswith("| Country | Value |") for p in parts), "header lost"
+assert all(len(p) <= SIZE for p in parts)
+assert sum(p.count("| C") - 1 for p in parts) == 40, "rows lost"  # -1: "| Country"
+
+assert list(sections("## Article 11\n\n## Contactless\n\ntext")) == [("Article 11 > Contactless", "text")]
+assert suspicious_cells("| BG | 5,559,385 19 | 65 |") == ["5,559,385 19"]
+print("all checks passed")

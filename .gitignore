@@ -5,3 +5,7 @@
 __pycache__/
 # the database's own files
 qdrant_storage/
+# text extracted by parse.py, can be rebuilt
+parsed/
+# rebuilt by chunk.py
+chunks.jsonl
