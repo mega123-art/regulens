@@ -1,0 +1,270 @@
+[
+ {
+  "type": "lookup",
+  "question": "Which transactions does Article 12 of Regulation 2018/389 exempt?",
+  "find": [
+   [
+    "rts_sca_2018",
+    "Article 12 "
+   ]
+  ],
+  "answer": [
+   "(?i)transport",
+   "(?i)parking"
+  ],
+  "refuse": false
+ },
+ {
+  "type": "lookup",
+  "question": "What is the maximum amount of a low-value remote payment under Article 16 of Regulation 2018/389?",
+  "find": [
+   [
+    "rts_sca_2018",
+    "Article 16 "
+   ]
+  ],
+  "answer": [
+   "\\b30\\b"
+  ],
+  "refuse": false
+ },
+ {
+  "type": "lookup",
+  "question": "Under Article 97(1) of PSD2, when must strong customer authentication be applied?",
+  "find": [
+   [
+    "psd2",
+    "Article 97 "
+   ]
+  ],
+  "answer": [
+   "(?i)online",
+   "(?i)electronic payment"
+  ],
+  "refuse": false
+ },
+ {
+  "type": "lookup",
+  "question": "What is the maximum loss a payer bears under Article 74 of PSD2?",
+  "find": [
+   [
+    "psd2",
+    "Article 74 "
+   ]
+  ],
+  "answer": [
+   "\\b50\\b"
+  ],
+  "refuse": false
+ },
+ {
+  "type": "lookup",
+  "question": "From what date does DORA apply?",
+  "find": [
+   [
+    "dora_2022",
+    "shall apply from"
+   ]
+  ],
+  "answer": [
+   "17 January 2025"
+  ],
+  "refuse": false
+ },
+ {
+  "type": "paraphrase",
+  "question": "If someone steals my card, how much of the money could I lose?",
+  "find": [
+   [
+    "psd2",
+    "Article 74 "
+   ]
+  ],
+  "answer": [
+   "\\b50\\b"
+  ],
+  "refuse": false
+ },
+ {
+  "type": "paraphrase",
+  "question": "How long does a customer have to report a payment they never made?",
+  "find": [
+   [
+    "psd2",
+    "13 months"
+   ]
+  ],
+  "answer": [
+   "13 months"
+  ],
+  "refuse": false
+ },
+ {
+  "type": "paraphrase",
+  "question": "When can a parking machine skip checking who I am?",
+  "find": [
+   [
+    "rts_sca_2018",
+    "Article 12 "
+   ]
+  ],
+  "answer": [
+   "(?i)unattended"
+  ],
+  "refuse": false
+ },
+ {
+  "type": "paraphrase",
+  "question": "How quickly must a bank give back money that was taken without permission?",
+  "find": [
+   [
+    "psd2",
+    "Article 73 "
+   ]
+  ],
+  "answer": [
+   "(?i)(next|following) business day"
+  ],
+  "refuse": false
+ },
+ {
+  "type": "paraphrase",
+  "question": "How long does DemoPay keep records of identity checks?",
+  "find": [
+   [
+    "contactless_policy_2026",
+    "Authentication logs are kept"
+   ]
+  ],
+  "answer": [
+   "(?i)\\b(five|5) years"
+  ],
+  "refuse": false
+ },
+ {
+  "type": "versions",
+  "question": "How did DemoPay's contactless per-payment limit change between 2025 and 2026?",
+  "find": [
+   [
+    "contactless_policy_2025",
+    "EUR 30"
+   ],
+   [
+    "contactless_policy_2026",
+    "EUR 50"
+   ]
+  ],
+  "answer": [
+   "\\b30\\b",
+   "\\b50\\b"
+  ],
+  "refuse": false
+ },
+ {
+  "type": "versions",
+  "question": "What is DemoPay's current contactless limit per payment?",
+  "find": [
+   [
+    "contactless_policy_2026",
+    "EUR 50 or less"
+   ]
+  ],
+  "answer": [
+   "\\b50\\b"
+  ],
+  "refuse": false
+ },
+ {
+  "type": "versions",
+  "question": "What did the 2022 amendment change the 90-day period to?",
+  "find": [
+   [
+    "rts_amendment_2022",
+    "180 days"
+   ]
+  ],
+  "answer": [
+   "\\b180\\b"
+  ],
+  "refuse": false
+ },
+ {
+  "type": "versions",
+  "question": "How often is DemoPay's contactless policy reviewed now?",
+  "find": [
+   [
+    "contactless_policy_2026",
+    "every six months"
+   ]
+  ],
+  "answer": [
+   "(?i)(six|6) months"
+  ],
+  "refuse": false
+ },
+ {
+  "type": "numbers",
+  "question": "Under EU law, what are the contactless limits for skipping strong customer authentication?",
+  "find": [
+   [
+    "rts_sca_2018",
+    "does not exceed EUR 50"
+   ]
+  ],
+  "answer": [
+   "\\b50\\b",
+   "\\b150\\b",
+   "(?i)\\b(five|5)\\b"
+  ],
+  "refuse": false
+ },
+ {
+  "type": "numbers",
+  "question": "What is the reference fraud rate for remote card payments with an exemption threshold value of EUR 500?",
+  "find": [
+   [
+    "rts_sca_2018",
+    "\\| EUR 500"
+   ]
+  ],
+  "answer": [
+   "0[.,]01(?!\\d)"
+  ],
+  "refuse": false
+ },
+ {
+  "type": "numbers",
+  "question": "What was the value of fraudulent credit transfers in Bulgaria (BG) in 2024?",
+  "find": [
+   [
+    "fraud_report_2025",
+    "5,559,385"
+   ]
+  ],
+  "answer": [
+   "5,559,385(?![ ,]*19)"
+  ],
+  "refuse": false
+ },
+ {
+  "type": "refuse",
+  "question": "What company is DemoPay planning to buy?",
+  "find": [],
+  "answer": [],
+  "refuse": true
+ },
+ {
+  "type": "refuse",
+  "question": "What is DemoPay's policy on employee holidays?",
+  "find": [],
+  "answer": [],
+  "refuse": true
+ },
+ {
+  "type": "refuse",
+  "question": "What is the contactless payment limit in Japan?",
+  "find": [],
+  "answer": [],
+  "refuse": true
+ }
+]

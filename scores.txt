@@ -1,0 +1,2 @@
+2026-12-22 19:05  search 13/17, answers 16/20  (baseline: meaning search only, top 5)
+2026-12-22 19:19  search 10/17, answers 16/20  (meaning + BM25 keyword search (RRF), top 5)
