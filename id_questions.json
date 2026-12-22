@@ -1,0 +1,156 @@
+[
+ {
+  "type": "year",
+  "question": "What was DemoPay's total contactless limit in 2025?",
+  "role": "executive",
+  "find": [
+   [
+    "contactless_policy_2025",
+    "EUR 100 in total"
+   ]
+  ]
+ },
+ {
+  "type": "year",
+  "question": "How often did DemoPay review transactions for fraud in 2025?",
+  "role": "executive",
+  "find": [
+   [
+    "contactless_policy_2025",
+    "once per day"
+   ]
+  ]
+ },
+ {
+  "type": "year",
+  "question": "How long were DemoPay's authentication logs kept in 2025?",
+  "role": "executive",
+  "find": [
+   [
+    "contactless_policy_2025",
+    "kept for three years"
+   ]
+  ]
+ },
+ {
+  "type": "year",
+  "question": "How long does DemoPay keep authentication logs in 2026?",
+  "role": "executive",
+  "find": [
+   [
+    "contactless_policy_2026",
+    "kept for five years"
+   ]
+  ]
+ },
+ {
+  "type": "year",
+  "question": "How much was total payment fraud in the EEA in 2024?",
+  "role": "executive",
+  "find": [
+   [
+    "fraud_report_2025",
+    "4\\.2 billion"
+   ]
+  ]
+ },
+ {
+  "type": "year",
+  "question": "What changed in 2022 about the 90-day exemption?",
+  "role": "executive",
+  "find": [
+   [
+    "rts_amendment_2022",
+    "180 days"
+   ]
+  ]
+ },
+ {
+  "type": "year",
+  "question": "What did the 2023 proposal say about how often authentication is needed for account information?",
+  "role": "executive",
+  "find": [
+   [
+    "psr_proposal_2023",
+    "180 days"
+   ]
+  ]
+ },
+ {
+  "type": "number",
+  "question": "What does section 6.3 of the contactless policy say?",
+  "role": "executive",
+  "find": [
+   [
+    "contactless_policy_2026",
+    "6\\.3 New devices"
+   ]
+  ]
+ },
+ {
+  "type": "number",
+  "question": "What does Article 28 of Regulation 2022/2554 cover?",
+  "role": "executive",
+  "find": [
+   [
+    "dora_2022",
+    "Article 28 "
+   ]
+  ]
+ },
+ {
+  "type": "number",
+  "question": "What is in Article 10a?",
+  "role": "executive",
+  "find": [
+   [
+    "rts_amendment_2022",
+    "Article 10a"
+   ]
+  ]
+ },
+ {
+  "type": "number",
+  "question": "What does Article 95 of Directive 2015/2366 require?",
+  "role": "executive",
+  "find": [
+   [
+    "psd2",
+    "Article 95 "
+   ]
+  ]
+ },
+ {
+  "type": "number",
+  "question": "What is report EBA/REP/2025/40 about?",
+  "role": "executive",
+  "find": [
+   [
+    "fraud_report_2025",
+    "EBA/REP/2025/40"
+   ]
+  ]
+ },
+ {
+  "type": "number",
+  "question": "What does Article 18 of Regulation 2018/389 say?",
+  "role": "executive",
+  "find": [
+   [
+    "rts_sca_2018",
+    "Article 18 "
+   ]
+  ]
+ },
+ {
+  "type": "number",
+  "question": "What is document DP-EXEC-002?",
+  "role": "executive",
+  "find": [
+   [
+    "project_falcon",
+    "."
+   ]
+  ]
+ }
+]

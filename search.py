@@ -2,6 +2,8 @@
 
 Run: uv run --env-file .env python search.py "your question" [role]
 """
+import os
+import re
 import sys
 
 import voyageai
@@ -10,8 +12,15 @@ from qdrant_client import QdrantClient, models
 from index import BM25, COLLECTION, MODEL
 
 CANDIDATES = 20  # how many each method proposes before merging
-# Off: on our 20 questions, adding BM25 found fewer right passages (13 of 17, against 15).
-USE_KEYWORDS = False
+# "off" = meaning only, "on" = always add BM25, "auto" = let the router decide
+KEYWORDS = os.environ.get("KEYWORDS", "auto")
+
+
+def use_keywords(question):
+    """The router. A number (year, article, document code) means exact words matter."""
+    if KEYWORDS == "auto":
+        return bool(re.search(r"\d", question))
+    return KEYWORDS == "on"
 
 
 def search(question, role, limit=5):
@@ -26,7 +35,7 @@ def search(question, role, limit=5):
     words = models.Document(text=question, model=BM25)
     # RRF merges by position in each list, because the two kinds of score can't be compared.
     database = QdrantClient(url="http://localhost:6333")
-    if not USE_KEYWORDS:
+    if not use_keywords(question):
         return database.query_points(COLLECTION, query=meaning, using="dense", query_filter=allowed, limit=limit).points
     return database.query_points(
         COLLECTION,

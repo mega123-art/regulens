@@ -10,4 +10,8 @@ chunk = {"id": "a-1", "title": "T", "section": "S", "text": "x", "decimal_mark":
 assert "status=" not in as_passage(chunk)
 dated = chunk | {"status": "superseded", "effective_date": "2025-01-01"}
 assert 'status="superseded" effective="2025-01-01"' in as_passage(dated)
+import search
+search.KEYWORDS = "auto"
+assert search.use_keywords("What does Article 95 require?")
+assert not search.use_keywords("When can a parking machine skip checking who I am?")
 print("all checks passed")
