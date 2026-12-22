@@ -13,3 +13,6 @@
 2026-12-22 22:22  search 6/8, answers 6/8, leaked chunks 0  (chart_questions.json: with chart descriptions)
 2026-12-22 22:23  search 16/18, answers 21/21, leaked chunks 0  (questions.json: with chart descriptions)
 2026-12-22 22:24  search 12/13, answers 17/18, leaked chunks 0  (hard_questions.json: with chart descriptions)
+2026-12-22 22:48  search 16/18, answers 21/21, leaked chunks 0  (questions.json: parent sections read from PostgreSQL)
+2026-12-22 22:48  search 12/13, answers 17/18, leaked chunks 0  (hard_questions.json: parent sections read from PostgreSQL)
+2026-12-22 22:49  search 6/8, answers 6/8, leaked chunks 0  (chart_questions.json: parent sections read from PostgreSQL)

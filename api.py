@@ -3,7 +3,6 @@
 Run:   uv run --env-file .env uvicorn api:app
 Then:  open http://localhost:8000/docs
 """
-import json
 import os
 from functools import lru_cache
 from typing import Literal
@@ -12,6 +11,7 @@ from fastapi import FastAPI, HTTPException
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
 
+import db
 from search import search
 
 MODEL = "anthropic/claude-haiku-5.5"
@@ -73,17 +73,11 @@ def model():
 app = FastAPI(title="ReguLens")
 
 
-@lru_cache  # restart the service after running chunk.py again
-def parents():
-    with open("parents.json") as f:
-        return json.load(f)
-
-
 @app.post("/query")
 def query(body: Question):
     chunks = [hit.payload for hit in search(body.question, body.role)]
     # Search matched small chunks. The model reads the whole section around each one.
-    sections = [parents()[i] for i in dict.fromkeys(c["parent_id"] for c in chunks)]
+    sections = db.sections(list(dict.fromkeys(c["parent_id"] for c in chunks)))
     passages = "\n\n".join(as_passage(p) for p in sections)
     messages = [("system", RULES), ("human", f"{passages}\n\nQuestion: {body.question}")]
     for _ in range(2):  # now and then a reply comes back malformed, so try once more

@@ -9,5 +9,3 @@ qdrant_storage/
 parsed/
 # rebuilt by chunk.py
 chunks.jsonl
-# rebuilt by chunk.py
-parents.json

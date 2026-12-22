@@ -1,11 +1,13 @@
 """Step 3: cut every document into small pieces for search (chunks.jsonl),
-grouped into larger sections for the model to read (parents.json)."""
+grouped into larger sections for the model to read (saved in PostgreSQL)."""
 import json
 import re
 from pathlib import Path
 
 import yaml
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+import db
 
 SIZE = 1500  # characters in a chunk, roughly 350 tokens
 PARENT_SIZE = 6000  # most characters in a parent section
@@ -127,7 +129,7 @@ def chart_sections(name):
 
 def main():
     files = sorted(Path("parsed").glob("*.md")) + sorted(Path("data/demopay").glob("*.md"))
-    chunks, parents, warnings = [], {}, []
+    chunks, parents, documents, warnings = [], {}, [], []
     for path in files:
         text, facts = read(path)
         if not facts.get("allowed_roles"):
@@ -137,6 +139,10 @@ def main():
                 if "title" in facts else TITLES[path.stem])
         shared = {"source": path.stem, "decimal_mark": DECIMAL_MARK.get(path.stem),
                   **facts, "title": name}
+        # The file the text came from: the PDF for parsed/ files, else the file itself.
+        original = Path("data") / f"{path.stem}.pdf" if path.parent.name == "parsed" else path
+        documents.append({"source": path.stem, "title": name, "path": original,
+                          "status": facts.get("status")})
         page, parent, new_parent, number, groups = None, None, True, 0, 0
         for section, body, starts in [*sections(text), *chart_sections(path.stem)]:
             new_parent = new_parent or starts
@@ -168,11 +174,17 @@ def main():
         warnings += [f"{path.stem}: '{cell}'" for cell in suspicious_cells(text)]
         print(f"{path.stem}: {number} chunks in {groups} parent sections")
 
+    # The database first: if it is not running, chunks.jsonl is left as it was.
+    new, changed, removed = db.save(documents, parents.values())
     Path("chunks.jsonl").write_text(
         "".join(json.dumps(c, ensure_ascii=False, default=str) + "\n" for c in chunks)
     )
-    Path("parents.json").write_text(json.dumps(parents, ensure_ascii=False, default=str))
     print(f"\ntotal: {len(chunks)} chunks in {len(parents)} parent sections")
+    for label, names in (("new", new), ("changed", changed), ("removed", removed)):
+        if names:
+            print(f"{label} since last run: {', '.join(names)}")
+    if not (new or changed or removed):
+        print("no document file has changed since last run")
     print(f"\n{len(warnings)} suspicious table cells (compare these with the PDF):")
     print("\n".join(warnings))
 

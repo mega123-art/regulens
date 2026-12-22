@@ -7,3 +7,24 @@ services:
     volumes:
       # keep the data on your disk, so it survives restarts
       - ./qdrant_storage:/qdrant/storage
+
+  postgres:
+    image: postgres:17
+    ports:
+      # 5436 outside: other databases on this Mac already use 5432 to 5435
+      - "127.0.0.1:5436:5432"
+    environment:
+      # practice password: only this computer can connect
+      POSTGRES_USER: regulens
+      POSTGRES_PASSWORD: regulens
+      POSTGRES_DB: regulens
+    volumes:
+      # a volume managed by Docker keeps the data across restarts
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "regulens"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  postgres_data:
