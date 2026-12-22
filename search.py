@@ -1,4 +1,4 @@
-"""Find chunks by meaning and by exact words, then merge the two lists.
+"""Find chunks by meaning and by exact words, merge the two lists, then rerank.
 
 Run: uv run --env-file .env python search.py "your question" [role]
 """
@@ -9,9 +9,12 @@ import sys
 import voyageai
 from qdrant_client import QdrantClient, models
 
-from index import BM25, COLLECTION, MODEL
+from index import BM25, COLLECTION, MODEL, embedding_text
 
-CANDIDATES = 20  # how many each method proposes before merging
+CANDIDATES = 20  # how many each method proposes, and how many the reranker reads
+RERANKER = "rerank-3"
+# "off" keeps the order search produced, to compare scores
+RERANK = os.environ.get("RERANK", "on")
 # "off" = meaning only, "on" = always add BM25, "auto" = let the router decide
 KEYWORDS = os.environ.get("KEYWORDS", "auto")
 
@@ -28,24 +31,35 @@ def search(question, role, limit=5):
     allowed = models.Filter(must=[
         models.FieldCondition(key="allowed_roles", match=models.MatchValue(value=role))
     ])
-    result = voyageai.Client(max_retries=5).contextualized_embed(
+    voyage = voyageai.Client(max_retries=5)
+    result = voyage.contextualized_embed(
         inputs=[[question]], model=MODEL, input_type="query"
     )
     meaning = result.results[0].embeddings[0]
     words = models.Document(text=question, model=BM25)
-    # RRF merges by position in each list, because the two kinds of score can't be compared.
+    # The reranker needs a longer list to choose from than we return.
+    wanted = max(CANDIDATES, limit) if RERANK == "on" else limit
     database = QdrantClient(url="http://localhost:6333")
     if not use_keywords(question):
-        return database.query_points(COLLECTION, query=meaning, using="dense", query_filter=allowed, limit=limit).points
-    return database.query_points(
-        COLLECTION,
-        prefetch=[
-            models.Prefetch(query=meaning, using="dense", filter=allowed, limit=CANDIDATES),
-            models.Prefetch(query=words, using="bm25", filter=allowed, limit=CANDIDATES),
-        ],
-        query=models.FusionQuery(fusion=models.Fusion.RRF),
-        limit=limit,
-    ).points
+        hits = database.query_points(COLLECTION, query=meaning, using="dense", query_filter=allowed, limit=wanted).points
+    else:
+        # RRF merges by position in each list, because the two kinds of score can't be compared.
+        hits = database.query_points(
+            COLLECTION,
+            prefetch=[
+                models.Prefetch(query=meaning, using="dense", filter=allowed, limit=CANDIDATES),
+                models.Prefetch(query=words, using="bm25", filter=allowed, limit=CANDIDATES),
+            ],
+            query=models.FusionQuery(fusion=models.Fusion.RRF),
+            limit=wanted,
+        ).points
+    if RERANK != "on" or not hits:
+        return hits
+    # The reranker reads the question and each chunk together, and puts the best first.
+    ranked = voyage.rerank(question, [embedding_text(h.payload) for h in hits], model=RERANKER, top_k=limit)
+    for r in ranked.results:
+        hits[r.index].score = r.relevance_score
+    return [hits[r.index] for r in ranked.results]
 
 
 if __name__ == "__main__":

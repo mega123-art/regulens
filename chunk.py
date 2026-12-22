@@ -11,6 +11,7 @@ import db
 
 SIZE = 1500  # characters in a chunk, roughly 350 tokens
 PARENT_SIZE = 6000  # most characters in a parent section
+CHARTS = "Charts on page"  # section title of the chart descriptions
 PAGE = re.compile(r"<!-- page (\d+) -->")  # written by parse.py
 
 
@@ -97,6 +98,11 @@ def pieces(body):
             yield from splitter.split_text(part.strip())
 
 
+def split(section, body):
+    """A chart description stays whole: cut up, its tables lose the chart title and labels."""
+    return [body] if section.startswith(CHARTS) else pieces(body)
+
+
 def without_markers(piece, page):
     """Remove page markers. Return (text, first page, last page, page we are now on)."""
     first = last = None
@@ -121,7 +127,7 @@ def chart_sections(name):
         return []
     return [
         # The title warns both the model and the reader that a machine read these values.
-        (f"Charts on page {page}, read from the image by AI", f"<!-- page {page} -->\n{text}", True)
+        (f"{CHARTS} {page}, read from the image by AI", f"<!-- page {page} -->\n{text}", True)
         for page, text in json.loads(path.read_text()).items()
         if text != "NONE"
     ]
@@ -146,7 +152,7 @@ def main():
         page, parent, new_parent, number, groups = None, None, True, 0, 0
         for section, body, starts in [*sections(text), *chart_sections(path.stem)]:
             new_parent = new_parent or starts
-            for piece in pieces(body):
+            for piece in split(section, body):
                 piece, first, last, page = without_markers(piece, page)
                 if not piece:
                     continue
