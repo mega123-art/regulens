@@ -12,6 +12,18 @@ SIZE = 1500  # characters, roughly 350 tokens
 PUBLIC = {"classification": "PUBLIC", "allowed_roles": ["employee", "compliance", "executive"]}
 
 
+# The name of each public document. It is searched along with the text, because a
+# chunk rarely says which law it belongs to. DemoPay files carry their own titles.
+TITLES = {
+    "psd2": "Directive (EU) 2015/2366 on payment services (PSD2)",
+    "rts_sca_2018": "Delegated Regulation (EU) 2018/389 on strong customer authentication",
+    "rts_amendment_2022": "Delegated Regulation (EU) 2022/2360, amending Regulation (EU) 2018/389",
+    "psr_proposal_2023": "Proposal for a Payment Services Regulation, COM(2023) 367 (draft, not law)",
+    "psr_proposal_2023_annex": "Annexes to the proposed Payment Services Regulation, COM(2023) 367 (draft, not law)",
+    "dora_2022": "Regulation (EU) 2022/2554 on digital operational resilience (DORA)",
+    "fraud_report_2025": "EBA-ECB Report on Payment Fraud, 2025",
+}
+
 DECIMAL_MARK = {"rts_sca_2018": ",", "fraud_report_2025": "."}
 
 # No overlap: Voyage's contextual model already reads neighbouring chunks together.
@@ -82,14 +94,18 @@ def main():
         found = [
             (title, piece) for title, body in sections(text) for piece in pieces(body)
         ]
-        for number, (title, piece) in enumerate(found, 1):
+        # A public file missing from TITLES stops the run with a KeyError.
+        name = (f"DemoPay {facts['title']} (version {facts['version']})"
+                if "title" in facts else TITLES[path.stem])
+        for number, (section, piece) in enumerate(found, 1):
             chunks.append({
                 "id": f"{path.stem}-{number:04d}",
                 "source": path.stem,
-                "section": title,
+                "section": section,
                 "text": piece,
                 "decimal_mark": DECIMAL_MARK.get(path.stem),
                 **facts,
+                "title": name,
             })
         warnings += [f"{path.stem}: '{cell}'" for cell in suspicious_cells(text)]
         print(f"{path.stem}: {len(found)} chunks")

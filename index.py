@@ -17,7 +17,7 @@ MAX_TOKENS = 30_000  # Voyage allows 32,000 per request; leave a margin
 
 def embedding_text(chunk):
     """What gets embedded: the article title helps the text make sense."""
-    return f"{chunk['section']}\n{chunk['text']}"
+    return f"{chunk['title']}\n{chunk['section']}\n{chunk['text']}"
 
 
 def groups(chunks, count):
@@ -47,6 +47,9 @@ def main():
         # IDF: a rare word counts for more than a common one.
         sparse_vectors_config={"bm25": models.SparseVectorParams(modifier=models.Modifier.IDF)},
     )
+
+    # An index on the roles keeps filtered search fast.
+    database.create_payload_index(COLLECTION, "allowed_roles", models.PayloadSchemaType.KEYWORD)
 
     total = 0
     for source, document in groupby(chunks, key=lambda c: c["source"]):

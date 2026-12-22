@@ -1,6 +1,6 @@
 """Find chunks by meaning and by exact words, then merge the two lists.
 
-Run: uv run --env-file .env python search.py "your question"
+Run: uv run --env-file .env python search.py "your question" [role]
 """
 import sys
 
@@ -10,21 +10,29 @@ from qdrant_client import QdrantClient, models
 from index import BM25, COLLECTION, MODEL
 
 CANDIDATES = 20  # how many each method proposes before merging
+# Off: on our 20 questions, adding BM25 found fewer right passages (13 of 17, against 15).
+USE_KEYWORDS = False
 
 
-def search(question, limit=5):
+def search(question, role, limit=5):
+    """Only chunks that `role` may read are searched, so others can never be returned."""
+    allowed = models.Filter(must=[
+        models.FieldCondition(key="allowed_roles", match=models.MatchValue(value=role))
+    ])
     result = voyageai.Client(max_retries=5).contextualized_embed(
         inputs=[[question]], model=MODEL, input_type="query"
     )
     meaning = result.results[0].embeddings[0]
     words = models.Document(text=question, model=BM25)
     # RRF merges by position in each list, because the two kinds of score can't be compared.
-    # No access filtering yet: every user sees everything.
-    return QdrantClient(url="http://localhost:6333").query_points(
+    database = QdrantClient(url="http://localhost:6333")
+    if not USE_KEYWORDS:
+        return database.query_points(COLLECTION, query=meaning, using="dense", query_filter=allowed, limit=limit).points
+    return database.query_points(
         COLLECTION,
         prefetch=[
-            models.Prefetch(query=meaning, using="dense", limit=CANDIDATES),
-            models.Prefetch(query=words, using="bm25", limit=CANDIDATES),
+            models.Prefetch(query=meaning, using="dense", filter=allowed, limit=CANDIDATES),
+            models.Prefetch(query=words, using="bm25", filter=allowed, limit=CANDIDATES),
         ],
         query=models.FusionQuery(fusion=models.Fusion.RRF),
         limit=limit,
@@ -32,8 +40,9 @@ def search(question, limit=5):
 
 
 if __name__ == "__main__":
-    question = " ".join(sys.argv[1:]) or sys.exit("Give me a question.")
-    for hit in search(question):
+    question = sys.argv[1] if len(sys.argv) > 1 else sys.exit("Give me a question.")
+    role = sys.argv[2] if len(sys.argv) > 2 else "employee"
+    for hit in search(question, role):
         chunk = hit.payload
         print(f"{hit.score:.3f}  {chunk['id']}  [{chunk['section']}]")
         print(f"       {' '.join(chunk['text'].split())[:200]}\n")

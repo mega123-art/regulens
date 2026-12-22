@@ -5,6 +5,7 @@ Then:  open http://localhost:8000/docs
 """
 import os
 from functools import lru_cache
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from langchain_openai import ChatOpenAI
@@ -27,6 +28,8 @@ NUMBERS = {
 
 class Question(BaseModel):
     question: str = Field(min_length=3, max_length=500)
+    # Who is asking. A real login would supply this; here the request states it.
+    role: Literal["employee", "compliance", "executive"] = "employee"
 
 
 class Answer(BaseModel):
@@ -37,7 +40,7 @@ class Answer(BaseModel):
 
 def as_passage(chunk):
     note = NUMBERS.get(chunk["decimal_mark"], "")
-    return f'<passage id="{chunk["id"]}" section="{chunk["section"]}">\n{note}\n{chunk["text"]}\n</passage>'
+    return f'<passage id="{chunk["id"]}" document="{chunk["title"]}" section="{chunk["section"]}">\n{note}\n{chunk["text"]}\n</passage>'
 
 
 def check(reply, retrieved):
@@ -66,7 +69,7 @@ app = FastAPI(title="ReguLens")
 
 @app.post("/query")
 def query(body: Question):
-    chunks = [hit.payload for hit in search(body.question)]
+    chunks = [hit.payload for hit in search(body.question, body.role)]
     passages = "\n\n".join(as_passage(c) for c in chunks)
     messages = [("system", RULES), ("human", f"{passages}\n\nQuestion: {body.question}")]
     for _ in range(2):  # now and then a reply comes back malformed, so try once more
