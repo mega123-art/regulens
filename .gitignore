@@ -1,0 +1,7 @@
+# secrets: never commit
+.env
+# rebuilt by `uv sync`
+.venv/
+__pycache__/
+# the database's own files
+qdrant_storage/

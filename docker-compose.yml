@@ -1,0 +1,9 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.21.0
+    ports:
+      # 127.0.0.1 = only this computer can connect (Qdrant has no password by default)
+      - "127.0.0.1:6333:6333"
+    volumes:
+      # keep the data on your disk, so it survives restarts
+      - ./qdrant_storage:/qdrant/storage
