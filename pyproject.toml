@@ -4,7 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "docling>=2.159.1",
-    "langchain-text-splitters",
-    "pyyaml",
+    "langchain-text-splitters>=1.2.0",
+    "pyyaml>=6.0.5",
     "qdrant-client>=1.21.0",
 ]

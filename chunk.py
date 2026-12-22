@@ -8,7 +8,10 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 SIZE = 1500  # characters, roughly 350 tokens
 
-# How each source writes decimals. Files not listed here have not been checked.
+
+PUBLIC = {"classification": "PUBLIC", "allowed_roles": ["employee", "compliance", "executive"]}
+
+
 DECIMAL_MARK = {"rts_sca_2018": ",", "fraud_report_2025": "."}
 
 # No overlap: Voyage's contextual model already reads neighbouring chunks together.
@@ -21,7 +24,8 @@ def read(path):
     if text.startswith("---"):
         _, header, body = text.split("---", 2)
         return body, yaml.safe_load(header)
-    return text, {}
+    # Only files from parsed/ (public PDFs) get public access by default.
+    return text, PUBLIC if path.parent.name == "parsed" else {}
 
 
 def sections(text):
@@ -73,6 +77,8 @@ def main():
     chunks, warnings = [], []
     for path in files:
         text, facts = read(path)
+        if not facts.get("allowed_roles"):
+            raise SystemExit(f"ERROR: {path} does not say who may read it")
         found = [
             (title, piece) for title, body in sections(text) for piece in pieces(body)
         ]
