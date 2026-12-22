@@ -130,7 +130,7 @@
    ],
    [
     "rts_sca_2018",
-    "exceed five"
+    "consecutive contactless electronic[\\s\\S]*exceed five"
    ]
   ],
   "answer": [

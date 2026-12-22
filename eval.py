@@ -52,6 +52,8 @@ for number, item in enumerate(questions, 1):
         found += search_ok
         mark = "found " if search_ok else "MISSED"
     correct += answer_ok
+    if len(reply.get("searches", [])) > 1:
+        print(f"{number:2}  split: {' | '.join(reply['searches'])}")
 
     print(f"{number:2}  search {mark}  answer {'ok   ' if answer_ok else 'WRONG'}  {item['question'][:70]}")
     if not answer_ok:
