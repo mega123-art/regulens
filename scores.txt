@@ -6,3 +6,5 @@
 2026-12-22 19:47  search 12/13, answers 17/18, leaked chunks 0  (hard_questions.json: first run, nothing tuned)
 2026-12-22 19:51  search 16/18, answers 19/21, leaked chunks 0  (questions.json: status and effective date sent to model)
 2026-12-22 19:52  search 12/13, answers 17/18, leaked chunks 0  (hard_questions.json: status and effective date sent to model)
+2026-12-22 20:00  search 16/18, answers 21/21, leaked chunks 0  (questions.json: parent-child sections, page numbers, table captions)
+2026-12-22 20:01  search 12/13, answers 17/18, leaked chunks 0  (hard_questions.json: parent-child sections, page numbers, table captions)

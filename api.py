@@ -3,6 +3,7 @@
 Run:   uv run --env-file .env uvicorn api:app
 Then:  open http://localhost:8000/docs
 """
+import json
 import os
 from functools import lru_cache
 from typing import Literal
@@ -72,10 +73,18 @@ def model():
 app = FastAPI(title="ReguLens")
 
 
+@lru_cache  # restart the service after running chunk.py again
+def parents():
+    with open("parents.json") as f:
+        return json.load(f)
+
+
 @app.post("/query")
 def query(body: Question):
     chunks = [hit.payload for hit in search(body.question, body.role)]
-    passages = "\n\n".join(as_passage(c) for c in chunks)
+    # Search matched small chunks. The model reads the whole section around each one.
+    sections = [parents()[i] for i in dict.fromkeys(c["parent_id"] for c in chunks)]
+    passages = "\n\n".join(as_passage(p) for p in sections)
     messages = [("system", RULES), ("human", f"{passages}\n\nQuestion: {body.question}")]
     for _ in range(2):  # now and then a reply comes back malformed, so try once more
         result = model().invoke(messages)
@@ -84,5 +93,7 @@ def query(body: Question):
     else:
         raise HTTPException(502, "The model's reply was not in the expected format.")
     retrieved = [c["id"] for c in chunks]
-    reply = check(result["parsed"], set(retrieved))
-    return {**reply.model_dump(), "retrieved_ids": retrieved, "tokens": result["raw"].usage_metadata}
+    reply = check(result["parsed"], {p["id"] for p in sections})
+    sources = [{"id": p["id"], "document": p["title"], "section": p["section"], "pages": p["pages"]}
+               for p in sections if p["id"] in reply.cited_ids]
+    return {**reply.model_dump(), "sources": sources, "retrieved_ids": retrieved, "tokens": result["raw"].usage_metadata}
